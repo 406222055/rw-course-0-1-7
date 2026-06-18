@@ -11,6 +11,10 @@ const summaryCards = document.querySelector("#summaryCards");
 const courseGrid = document.querySelector("#courseGrid");
 const registrationRows = document.querySelector("#registrationRows");
 const lastUpdated = document.querySelector("#lastUpdated");
+const searchPhone = document.querySelector("#searchPhone");
+const searchBtn = document.querySelector("#searchBtn");
+const searchMessage = document.querySelector("#searchMessage");
+const historyRows = document.querySelector("#historyRows");
 
 const summaryLabels = [
   ["total", "报名总数"],
@@ -169,6 +173,61 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+searchBtn.addEventListener("click", async () => {
+  const phone = searchPhone.value.trim();
+  if (!phone) {
+    searchMessage.textContent = "请输入联系方式";
+    return;
+  }
+
+  try {
+    const data = await requestJson(`/api/registrations/search?phone=${encodeURIComponent(phone)}`);
+    renderHistory(data.registrations);
+    searchMessage.textContent = data.registrations.length === 0 ? "未找到相关报名记录" : "";
+  } catch (error) {
+    searchMessage.textContent = error.message;
+  }
+});
+
+searchPhone.addEventListener("keypress", event => {
+  if (event.key === "Enter") {
+    searchBtn.click();
+  }
+});
+
+function renderHistory(registrations) {
+  if (!registrations || registrations.length === 0) {
+    historyRows.innerHTML = `<tr><td colspan="6">暂无报名记录</td></tr>`;
+    return;
+  }
+
+  historyRows.innerHTML = registrations
+    .map(item => {
+      const statusDisplay = item.status === "waitlisted" && item.waitlistPosition !== null
+        ? `${escapeHtml(item.statusText)} (第${item.waitlistPosition}位)`
+        : escapeHtml(item.statusText);
+      
+      const createdAt = item.createdAt 
+        ? new Date(item.createdAt).toLocaleString("zh-CN", { hour12: false })
+        : "";
+
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(item.courseTitle)}</strong>
+            ${item.courseDate ? `<br /><span class="status-line">${escapeHtml(item.courseDate)}</span>` : ""}
+          </td>
+          <td>${escapeHtml(item.name)}</td>
+          <td>${escapeHtml(item.department)}</td>
+          <td><span class="tag ${escapeHtml(item.status)}">${statusDisplay}</span></td>
+          <td>${escapeHtml(item.remark) || "-"}</td>
+          <td>${createdAt}</td>
+        </tr>
+      `;
+    })
+    .join("");
 }
 
 loadOverview().catch(error => {

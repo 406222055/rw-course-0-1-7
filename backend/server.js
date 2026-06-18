@@ -260,6 +260,41 @@ async function handleApi(req, res) {
     return;
   }
 
+  if (req.method === "GET" && url.pathname === "/api/registrations/search") {
+    const phone = url.searchParams.get("phone");
+    if (!phone) {
+      sendJson(res, 400, { error: "请提供联系方式" });
+      return;
+    }
+    
+    const courseMap = new Map(data.courses.map(course => [course.id, course]));
+    const userRegistrations = data.registrations
+      .filter(item => item.phone === phone.trim())
+      .map(item => {
+        const course = courseMap.get(item.courseId);
+        let waitlistPosition = null;
+        
+        if (item.status === "waitlisted" && course) {
+          const waitlisted = data.registrations.filter(r => 
+            r.courseId === item.courseId && r.status === "waitlisted"
+          ).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+          waitlistPosition = waitlisted.findIndex(r => r.id === item.id) + 1;
+        }
+        
+        return {
+          ...item,
+          courseTitle: course?.title || "未知课程",
+          courseDate: course?.date || "",
+          statusText: statusText[item.status] || item.status,
+          waitlistPosition
+        };
+      })
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    
+    sendJson(res, 200, { registrations: userRegistrations });
+    return;
+  }
+
   if (req.method === "POST" && url.pathname === "/api/registrations") {
     const payload = await readRequestBody(req);
     const result = createRegistration(data, payload);

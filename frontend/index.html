@@ -78,6 +78,33 @@
           </table>
         </div>
       </section>
+
+      <section class="panel history-panel">
+        <div class="section-title">
+          <h2>报名历史查询</h2>
+          <span>输入联系方式查询个人报名记录</span>
+        </div>
+        <div class="search-form">
+          <input type="tel" id="searchPhone" placeholder="请输入联系方式" />
+          <button id="searchBtn" class="primary-btn">查询</button>
+        </div>
+        <p id="searchMessage" class="message"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>课程</th>
+                <th>姓名</th>
+                <th>部门</th>
+                <th>状态</th>
+                <th>审批备注</th>
+                <th>提交时间</th>
+              </tr>
+            </thead>
+            <tbody id="historyRows"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
 
     <script src="./app.js"></script>
